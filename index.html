@@ -2630,9 +2630,8 @@ function openDetail(id){
       <div class="form-group">
         <label>دسته‌بندی</label>
         <select class="inp" id="edit-cat">
-          <option ${i.cat==='آزمایشگاه'?'selected':''}>آزمایشگاه</option>
-          <option ${i.cat==='یدکی'?'selected':''}>یدکی</option>
-          <option ${i.cat==='رزین'?'selected':''}>رزین</option>
+          ${(function(){ var n=['آزمایشگاه','یدکی','رزین']; (CATS||[]).forEach(function(c){ if(c&&c.name&&n.indexOf(c.name)<0) n.push(c.name); }); if(i.cat&&n.indexOf(i.cat)<0) n.push(i.cat);
+             return n.map(function(x){ var e=String(x).replace(/[&<>"]/g,function(ch){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch];}); return '<option value="'+e+'"'+(i.cat===x?' selected':'')+'>'+e+'</option>'; }).join(''); })()}
         </select>
       </div>
       <div class="form-group">
@@ -14101,8 +14100,8 @@ function callSheetPayload(action, payloadStr, extraParams, callback, timeoutMs){
   .catch(function(){ callback({ error:true }); });
 }
 var prLastPayloadLen = 0;
-try{ if(window.console) console.log('%c iPrint3D FRONT V427 ','background:#1e3a6e;color:#fff;font-weight:bold'); }catch(e){}
-window.IPRINT_FRONT_VERSION = "V427";
+try{ if(window.console) console.log('%c iPrint3D FRONT V428 ','background:#1e3a6e;color:#fff;font-weight:bold'); }catch(e){}
+window.IPRINT_FRONT_VERSION = "V428";
 function prPayload(lean){
   var ord = {}; for(var k in prState.order){ if(prState.order.hasOwnProperty(k)) ord[k]=prState.order[k]; }
   if(prState.savedCode) ord.code = prState.savedCode;
