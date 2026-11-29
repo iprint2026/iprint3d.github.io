@@ -14101,8 +14101,8 @@ function callSheetPayload(action, payloadStr, extraParams, callback, timeoutMs){
   .catch(function(){ callback({ error:true }); });
 }
 var prLastPayloadLen = 0;
-try{ if(window.console) console.log('%c iPrint3D FRONT V425 ','background:#1e3a6e;color:#fff;font-weight:bold'); }catch(e){}
-window.IPRINT_FRONT_VERSION = "V425";
+try{ if(window.console) console.log('%c iPrint3D FRONT V426 ','background:#1e3a6e;color:#fff;font-weight:bold'); }catch(e){}
+window.IPRINT_FRONT_VERSION = "V426";
 function prPayload(lean){
   var ord = {}; for(var k in prState.order){ if(prState.order.hasOwnProperty(k)) ord[k]=prState.order[k]; }
   if(prState.savedCode) ord.code = prState.savedCode;
@@ -17648,6 +17648,7 @@ function mgrCss(){
   +'.mgr-pg th span{display:block;font-weight:400;font-size:9.4px;color:#5a6080}'
   +'.mgr-pg td{padding:5px 4px;border:1px solid #dde1ee;text-align:center}.mgr-pg td.nm{text-align:right;font-weight:700}.mgr-pg td:not(.nm){white-space:nowrap}'
   +'.mgr-pg td.t{font-weight:700;color:#1b2a5a;background:#f6f8ff}.mgr-pg tr.tot td{background:#e3e8f8;font-weight:700;color:#1b2a5a}'
+  +'.mgr-pg table.bt td,.mgr-pg table.bt th{vertical-align:middle;text-align:center;line-height:1.5}.mgr-pg table.bt td.nm{text-align:right}.mgr-pg table.bt tr.one+tr:not(.one):not(.tot) td{border-top:2px solid #9aa6cf}.mgr-pg td .sm{margin-top:1px}'
   +'.mgr-pg td.pc{background:#eef5ff}.mgr-pg td.pp{background:#fff7e6;color:#7a4b00;font-weight:700}.mgr-pg td.ps{background:#eaf7ef;color:#1d6b3a;font-weight:700}.mgr-pg th.pp{background:#ffefcc}.mgr-pg th.ps{background:#d7f0e0}.mgr-pg th.pc{background:#dde9ff}.mgr-pg table.bt{font-size:10.2px}.mgr-pg table.bt td,.mgr-pg table.bt th{padding:5px 2px}.mgr-pg .sm{display:block;font-weight:400;font-size:9.2px;color:#5a6080}'
   +'.mgr-pg table.sum td{font-size:13px;font-weight:700;padding:8px 4px}'
   +'.mgr-pg .two{display:flex;gap:12px}.mgr-pg .two>div{flex:1;min-width:0}'
@@ -17688,8 +17689,20 @@ function mgrBuyTable(list, title){
 function mgrUniq(a){ var o=[]; a.forEach(function(x){ if(x!=='' && x!=null && o.indexOf(x)<0) o.push(x); }); return o; }
 function mgrPageEst(e){
   var c = mgrCalc(e), t = e.totals;
-  var rows = e.parts.map(function(p){
-    var u = p.matRisked+p.machine+p.labor;
+  var multi = e.parts.some(function(p){ return p.qty>1; });
+  var sorted = e.parts.map(function(p,i){ return {p:p,i:i}; }).sort(function(a,b){ return ((a.p.qty>1)-(b.p.qty>1)) || (a.i-b.i); }).map(function(x){ return x.p; });
+  var rows = sorted.map(function(p){
+    var u = p.matRisked+p.machine+p.labor, one = p.qty<=1;
+    if(!multi || one){
+      var cs = multi ? ' colspan=2' : '';
+      return '<tr'+(multi&&one?' class=one':'')+'><td class=nm><bdi>'+mgrE(p.name)+'</bdi></td><td>'+mgrM(p.qty)+'</td>'
+        +'<td>'+mgrM(p.matRisked)+'<span class=sm>'+mgrN(p.grams,1)+' گرم'+(p.riskX!==1?' × '+mgrN(p.riskX):'')+'</span></td>'
+        +'<td>'+mgrM(p.machine)+'<span class=sm>'+mgrN(p.hours)+' ساعت</span></td>'
+        +'<td>'+mgrM(p.labor)+'<span class=sm>'+mgrN(p.minutes,1)+' دقیقه</span></td>'
+        +'<td class="pc t"'+cs+'>'+mgrM(u)+'</td>'
+        +'<td class=pp>×'+mgrN(p.profit)+(p.manual?'<span class=sm>قیمتِ دستی</span>':'')+'</td><td class=pp'+cs+'>'+mgrM(p.total)+'</td>'
+        +'<td class=ps>'+mgrM(p.netProfitTotal)+'</td></tr>';
+    }
     return '<tr><td class=nm><bdi>'+mgrE(p.name)+'</bdi></td><td>'+mgrM(p.qty)+'</td>'
       +'<td>'+mgrM(p.matRisked*p.qty)+'<span class=sm>'+mgrN(p.grams,1)+' گرم'+(p.riskX!==1?' × '+mgrN(p.riskX):'')+'</span></td>'
       +'<td>'+mgrM(p.machine*p.qty)+'<span class=sm>'+mgrN(p.hours)+' ساعت</span></td>'
@@ -17711,9 +17724,11 @@ function mgrPageEst(e){
     + '<div class=sub>'+mgrE(e.customer||'—')+' · '+mgrFa(mgrE(e.date||''))+'</div>'
     + (Math.abs(c.diff)>e.parts.length+2 || Math.abs(c.diffSaved)>e.parts.length+2 ? '<div class=warn>⚠️ جمعِ ردیف‌ها با مبلغِ کلِ سفارش '+mgrM(Math.max(Math.abs(c.diff),Math.abs(c.diffSaved)))+' تومان فرق دارد — برآورد را یک‌بار باز و ذخیره کن.</div>' : '')
     + '<h3>ساختِ قطعه‌ها (متریال با ضریبِ ریسک + دستگاه + نیروی انسانی)</h3>'
-    + '<table class=bt><tr><th>قطعه</th><th>تعداد</th><th>متریال<span>کل · هر عدد</span></th><th>دستگاه<span>کل · هر عدد</span></th><th>نیروی انسانی<span>کل · هر عدد</span></th><th class=pc>تمام‌شدهٔ<br>هر عدد</th><th class=pc>تمام‌شدهٔ<br>کل</th><th class=pp>ضریبِ<br>سود</th><th class=pp>قیمتِ<br>هر عدد</th><th class=pp>قیمتِ<br>کل</th><th class=ps>سودِ<br>این قطعه</th></tr>'
+    + '<table class=bt><tr><th>قطعه</th><th>تعداد</th><th>متریال<span>مبلغ (کل)<br>مقدارِ هر عدد</span></th><th>دستگاه<span>مبلغ (کل)<br>زمانِ هر عدد</span></th><th>نیروی انسانی<span>مبلغ (کل)<br>زمانِ هر عدد</span></th>'
+    + (multi ? '<th class=pc>تمام‌شدهٔ<br>هر عدد</th><th class=pc>تمام‌شدهٔ<br>کل</th><th class=pp>ضریبِ<br>سود</th><th class=pp>قیمتِ<br>هر عدد</th><th class=pp>قیمتِ<br>کل</th>' : '<th class=pc>تمام‌شده</th><th class=pp>ضریبِ<br>سود</th><th class=pp>قیمت</th>')
+    + '<th class=ps>سودِ<br>این قطعه</th></tr>'
     + rows + (function(){ var sp=0, st=0; e.parts.forEach(function(p){ sp+=p.netProfitTotal||0; st+=p.total||0; }); var av=mgrProfitAvg(e.parts);
-        return '<tr class=tot><td colspan=2>جمع</td><td>'+mgrM(c.mat)+'</td><td>'+mgrM(c.mach)+'</td><td>'+mgrM(c.lab)+'</td><td></td><td>'+mgrM(t.build)+'</td><td>'+(av!=null?'×'+mgrN(av)+'<span class=sm>میانگین</span>':'')+'</td><td></td><td>'+mgrM(st)+'</td><td>'+mgrM(sp)+'</td></tr>'; })() + '</table>'
+        return '<tr class=tot><td colspan=2>جمع</td><td>'+mgrM(c.mat)+'</td><td>'+mgrM(c.mach)+'</td><td>'+mgrM(c.lab)+'</td>'+(multi?'<td></td>':'')+'<td>'+mgrM(t.build)+'</td><td>'+(av!=null?'×'+mgrN(av)+'<span class=sm>میانگین</span>':'')+'</td>'+(multi?'<td></td>':'')+'<td>'+mgrM(st)+'</td><td>'+mgrM(sp)+'</td></tr>'; })() + '</table>'
     + '<div style="font-size:10px;color:#5a6080;margin-top:3px">قیمتِ هر عدد = تمام‌شده با ضریبِ سود + سهمِ پژوهشگاه'+(t.direct||t.prePro?' + سهمِ هزینه‌های مستقیم و پیش‌تولید':'')+'. ضریبِ میانگین = میانگینِ وزنی به نسبتِ تمام‌شدهٔ هر قطعه.</div>'
     + '<div class=warn style="background:#fff7e6;border-color:#f3cf8a;color:#7a4b00;font-weight:400">'+mgrRiskTxt(e)+'</div>'
     + (pre && dir ? '<div class=two><div>'+pre+'</div><div>'+dir+'</div></div>' : (pre||dir))
