@@ -14101,8 +14101,8 @@ function callSheetPayload(action, payloadStr, extraParams, callback, timeoutMs){
   .catch(function(){ callback({ error:true }); });
 }
 var prLastPayloadLen = 0;
-try{ if(window.console) console.log('%c iPrint3D FRONT V426 ','background:#1e3a6e;color:#fff;font-weight:bold'); }catch(e){}
-window.IPRINT_FRONT_VERSION = "V426";
+try{ if(window.console) console.log('%c iPrint3D FRONT V427 ','background:#1e3a6e;color:#fff;font-weight:bold'); }catch(e){}
+window.IPRINT_FRONT_VERSION = "V427";
 function prPayload(lean){
   var ord = {}; for(var k in prState.order){ if(prState.order.hasOwnProperty(k)) ord[k]=prState.order[k]; }
   if(prState.savedCode) ord.code = prState.savedCode;
@@ -17679,12 +17679,20 @@ function mgrRiskTxt(e){
 function mgrKg(g, den){ var t=mgrN((+g||0)/1000,2)+' کیلو'; if(den && Math.abs(den-1)>0.01) t+=' <span style="color:#5a6080">(≈ '+mgrN((+g||0)/den/1000,2)+' لیتر)</span>'; return t; }
 function mgrBuyTable(list, title){
   if(!list || !list.length) return '';
-  var tot=0;
+  var tot=0, rolled=false;
+  list = list.map(function(b0){ var b=JSON.parse(JSON.stringify(b0));
+    // فیلامنت (غیرِ رزین) بالای ۱٫۵ کیلو → رولِ کاملِ ۱ کیلویی
+    if(!/رزین|resin/i.test(String(b.name||'')) && b.buyGrams > 1500){
+      b.exactGrams = b.buyGrams; b.buyGrams = Math.ceil(b.buyGrams/1000 - 1e-9)*1000; b.rolls = b.buyGrams/1000;
+      b.cost = Math.round(b.buyGrams * (+b.pricePerKg||0) / 1000); rolled = true;
+    }
+    return b; });
   var rows=list.map(function(b){ tot+=b.cost||0;
     var sub = (b.parts&&b.parts.length) ? '<span style="display:block;font-weight:400;font-size:9.6px;color:#5a6080">'+b.parts.map(function(pp){ return '<bdi>'+mgrE(pp.name)+'</bdi> '+mgrFa(pp.pct)+'٪: '+mgrM(pp.buyGrams)+' گرم'; }).join(' ؛ ')+'</span>' : '';
-    return '<tr><td class=nm><bdi>'+mgrE(b.name)+'</bdi>'+sub+'</td><td>'+mgrM(b.grams)+' گرم</td><td>× '+mgrN(b.buyX)+'</td><td class=t>'+mgrM(b.buyGrams)+' گرم<span style="display:block;font-weight:400;font-size:9.6px;color:#5a6080">'+mgrKg(b.buyGrams,b.density)+'</span></td><td>'+mgrM(b.pricePerKg)+'</td><td class=t>'+mgrM(b.cost)+'</td></tr>'; }).join('');
+    return '<tr><td class=nm><bdi>'+mgrE(b.name)+'</bdi>'+sub+'</td><td>'+mgrM(b.grams)+' گرم</td><td>× '+mgrN(b.buyX)+'</td><td class=t>'+(b.rolls ? mgrFa(b.rolls)+' رول<span style="display:block;font-weight:400;font-size:9.6px;color:#5a6080">نیاز: '+mgrN(b.exactGrams/1000,2)+' کیلو ← '+mgrFa(b.rolls)+' کیلو</span>' : mgrM(b.buyGrams)+' گرم<span style="display:block;font-weight:400;font-size:9.6px;color:#5a6080">'+mgrKg(b.buyGrams,b.density)+'</span>')+'</td><td>'+mgrM(b.pricePerKg)+'</td><td class=t>'+mgrM(b.cost)+'</td></tr>'; }).join('');
   return '<h3>'+(title||'متریالِ لازم برای خرید')+'</h3><table><tr><th>متریال</th><th>مصرفِ واقعی<span>قطعه‌ها + تست‌ها</span></th><th>ضریبِ خرید</th><th>مقدارِ خرید</th><th>قیمتِ هر کیلو</th><th>هزینهٔ خرید</th></tr>'
-    + rows + (list.length>1?'<tr class=tot><td colspan=5>جمع</td><td>'+mgrM(tot)+'</td></tr>':'') + '</table>';
+    + rows + (list.length>1?'<tr class=tot><td colspan=5>جمع</td><td>'+mgrM(tot)+'</td></tr>':'') + '</table>'
+    + (rolled ? '<div style="font-size:10px;color:#5a6080;margin-top:3px">فیلامنتِ بالای ۱٫۵ کیلو به رولِ کاملِ ۱ کیلویی گرد شده است (فقط برای خرید؛ قیمتِ مشتری تغییری نکرده). رزین‌ها و مقدارهای کمتر دقیق حساب شده‌اند.</div>' : '');
 }
 function mgrUniq(a){ var o=[]; a.forEach(function(x){ if(x!=='' && x!=null && o.indexOf(x)<0) o.push(x); }); return o; }
 function mgrPageEst(e){
