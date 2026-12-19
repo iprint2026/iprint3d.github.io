@@ -634,7 +634,7 @@ tr:hover td{background:#0e1018}
           <div style="font-size:12px;color:#5a6080;margin-bottom:10px">افزودن کاربر مستقیم</div>
           <div class="grid2" style="margin-bottom:10px">
             <input class="inp" id="newUserName" placeholder="نام کاربری">
-            <input class="inp" id="newUserPass" placeholder="رمز عبور" type="password">
+            <input class="inp" id="newUserPass" placeholder="رمز عبور" type="text" autocomplete="off" style="-webkit-text-security:disc">
           </div>
           <div style="display:flex;gap:10px;align-items:center">
             <select class="inp" id="newUserRole">
@@ -2003,7 +2003,7 @@ function renderActiveUsers(){
       </div>
       ${i===0?'':`
       <div style="display:flex;gap:8px;align-items:center;margin-top:8px">
-        <input id="pw_${u.user}" type="password" placeholder="رمز جدید..." class="inp" style="flex:1;padding:7px 10px;font-size:12px">
+        <input id="pw_${u.user}" type="text" autocomplete="off" placeholder="رمز جدید..." class="inp" style="flex:1;padding:7px 10px;font-size:12px;-webkit-text-security:disc">
         <button class="btn btn-ghost btn-sm" onclick="changeUserPass('${u.user}')">🔑 تغییر رمز</button>
       </div>`}
       ${u.role==='admin'?`
@@ -14100,8 +14100,8 @@ function callSheetPayload(action, payloadStr, extraParams, callback, timeoutMs){
   .catch(function(){ callback({ error:true }); });
 }
 var prLastPayloadLen = 0;
-try{ if(window.console) console.log('%c iPrint3D FRONT V430 ','background:#1e3a6e;color:#fff;font-weight:bold'); }catch(e){}
-window.IPRINT_FRONT_VERSION = "V430";
+try{ if(window.console) console.log('%c iPrint3D FRONT V431 ','background:#1e3a6e;color:#fff;font-weight:bold'); }catch(e){}
+window.IPRINT_FRONT_VERSION = "V431";
 function prPayload(lean){
   var ord = {}; for(var k in prState.order){ if(prState.order.hasOwnProperty(k)) ord[k]=prState.order[k]; }
   if(prState.savedCode) ord.code = prState.savedCode;
@@ -18090,19 +18090,32 @@ function rangePrevMonth(){
 }
 </script>
 <script>
-// V430 — خانه‌های رمزِ «پنهان» موقتاً از صفحه برداشته می‌شوند تا مرورگرِ دستیار فرم‌های انبار را با فرمِ رمز اشتباه نگیرد.
+// V430/V431 — خانه‌های رمزِ «پنهان» موقتاً از صفحه برداشته می‌شوند تا مرورگرِ دستیار فرم‌های انبار را با فرمِ رمز اشتباه نگیرد.
 // خودِ خانه (با مقدار و رویدادهایش) نگه داشته می‌شود و هر وقت صفحه‌اش دوباره دیده شود سرِ جایش برمی‌گردد.
 // getElementById همان خانه را برمی‌گرداند، پس کدِ ورود، خروج، ثبت‌نام و کاربران فرقی حس نمی‌کند.
+// V431: نگه‌داری بر اساسِ خودِ عنصر (نه id)، هشدار به‌جای catchِ خالی، و نشانگرِ pw-count.
 (function(){
-  var ST = {}, busy = false;
+  var ST = [], busy = false;
   var origGet = document.getElementById.bind(document);
   function vis(el){ return !!(el && el.isConnected && el.getClientRects().length); }
-  function restore(id){
-    var x = ST[id]; if(!x) return;
-    if(!x.mark.isConnected){ delete ST[id]; return; }
-    if(vis(x.mark.parentElement)){ x.mark.parentNode.replaceChild(x.el, x.mark); delete ST[id]; }
+  function restoreAll(onlyId){
+    for(var k=ST.length-1;k>=0;k--){
+      var x = ST[k];
+      if(onlyId && x.el.id !== onlyId) continue;
+      if(!x.mark.isConnected){ ST.splice(k,1); continue; }
+      if(vis(x.mark.parentElement)){ x.mark.parentNode.replaceChild(x.el, x.mark); ST.splice(k,1); }
+    }
   }
-  function restoreAll(){ Object.keys(ST).forEach(restore); }
+  function badge(){
+    var left = document.querySelectorAll('input[type="password"]');
+    var ids = []; for(var i=0;i<left.length;i++) ids.push(left[i].id||'?');
+    var b = origGet('pw-count');
+    if(!b){ b = document.createElement('div'); b.id='pw-count'; b.setAttribute('data-testid','pw-count'); b.setAttribute('aria-label','pw-count');
+      b.style.cssText='position:fixed;left:4px;bottom:2px;font-size:9px;opacity:.4;color:#8a93b2;z-index:1;pointer-events:none;direction:ltr';
+      document.body.appendChild(b); }
+    var txt = 'pw:' + left.length + (ids.length ? ' (' + ids.join(',') + ')' : '');
+    if(b.textContent !== txt) b.textContent = txt;
+  }
   function sweep(){
     if(busy) return; busy = true;
     try{
@@ -18110,34 +18123,36 @@ function rangePrevMonth(){
       var list = document.querySelectorAll('input[type="password"]');
       for(var i=0;i<list.length;i++){
         var el = list[i];
-        if(!el.id || vis(el) || ST[el.id] || document.activeElement === el) continue;
-        var m = document.createComment('pw:'+el.id);
+        if(vis(el) || document.activeElement === el) continue;
+        var m = document.createComment('pw:'+(el.id||''));
         el.parentNode.replaceChild(m, el);
-        ST[el.id] = { el:el, mark:m };
+        ST.push({ el:el, mark:m });
       }
       var f = document.querySelectorAll('input.inp[id]:not([name]):not([type="password"]):not([type="hidden"]), select.inp[id]:not([name]), textarea.inp[id]:not([name])');
       for(var j=0;j<f.length;j++){
-        var e = f[j]; e.setAttribute('name', e.id.replace(/-/g,'_'));
+        var e = f[j]; if(/pass|^pw_/i.test(e.id)) continue;
+        e.setAttribute('name', e.id.replace(/-/g,'_'));
         if(!e.getAttribute('aria-label') && e.getAttribute('placeholder')) e.setAttribute('aria-label', e.getAttribute('placeholder'));
         if(!e.getAttribute('data-testid')) e.setAttribute('data-testid', e.id);
       }
-    }catch(err){}
+      badge();
+    }catch(err){ try{ console.warn('pw-hide sweep:', err); }catch(_){} }
     busy = false;
   }
   document.getElementById = function(id){
-    if(ST[id] && !busy){ busy = true; try{ restore(id); }catch(e){} busy = false; }
+    if(!busy){ busy = true; try{ restoreAll(id); }catch(e){ try{ console.warn('pw-hide restore:', e); }catch(_){} } busy = false; }
     var r = origGet(id);
-    if(!r && ST[id]) return ST[id].el;
+    if(!r){ for(var k=0;k<ST.length;k++) if(ST[k].el.id === id) return ST[k].el; }
     return r;
   };
   var t = null;
   function kick(){
-    if(!busy){ busy = true; try{ restoreAll(); }catch(e){} busy = false; }
+    if(!busy){ busy = true; try{ restoreAll(); }catch(e){ try{ console.warn('pw-hide restore:', e); }catch(_){} } busy = false; }
     if(t) return; t = setTimeout(function(){ t = null; sweep(); }, 60);
   }
   function start(){
     sweep();
-    new MutationObserver(kick).observe(document.body, { attributes:true, attributeFilter:['class','style','hidden'], childList:true, subtree:true });
+    new MutationObserver(kick).observe(document.body, { attributes:true, attributeFilter:['class','style','hidden','type'], childList:true, subtree:true });
   }
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
   window.__pwHideStash = ST;
