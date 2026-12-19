@@ -4417,11 +4417,11 @@ function openAddQtyModal(id){
     + batchSelectorHtml(item, 'به کدام بچ اضافه شود؟')
     + '<label style="font-size:12px;color:#9aa3c2;display:block;margin-bottom:6px">چه مقدار اضافه شد؟</label>'
     + '<div style="display:flex;gap:8px;margin-bottom:14px">'
-    +   '<input class="inp" id="consume-amt" type="number" min="0" step="any" placeholder="مثلاً 1" style="flex:1">'
+    +   '<input class="inp" id="consume-amt" name="consume_amount" data-testid="consume-amount" aria-label="مقدار" type="number" inputmode="decimal" min="0" step="any" placeholder="مثلاً 1" autocomplete="off" style="flex:1">'
     +   batchUnitSelectorHtmlConsume(unit)
     + '</div>'
     + '<label style="font-size:12px;color:#9aa3c2;display:block;margin-bottom:6px">تاریخِ ورود <span style="color:#5a6080">(خالی = امروز)</span></label>'
-    + '<input class="inp" id="consume-date" placeholder="مثلاً ۱۴۰۵/۰۶/۱۵" oninput="previewConsumeDate()" autocomplete="off" style="text-align:center;direction:ltr;margin-bottom:3px">'
+    + '<input class="inp" id="consume-date" name="consume_date" data-testid="consume-date" aria-label="تاریخ" type="text" inputmode="numeric" placeholder="مثلاً ۱۴۰۵/۰۶/۱۵" oninput="previewConsumeDate()" autocomplete="off" style="text-align:center;direction:ltr;margin-bottom:3px">'
     + '<div id="consume-date-preview" style="font-size:11px;color:#5a6080;margin-bottom:14px">خالی = تاریخ امروز ثبت می‌شود</div>'
     + '<label style="font-size:12px;color:#9aa3c2;display:block;margin-bottom:6px">دلیل (اختیاری)</label>'
     + '<input class="inp" id="addqty-reason" placeholder="مثلاً خریدِ جدید، اصلاح موجودی..." autocomplete="off">'
@@ -4552,24 +4552,24 @@ function openConsumeModal(id){
     + '<div style="font-size:16px;font-weight:700;color:#f87171;margin-bottom:4px">➖ ثبت مصرف / کاهش موجودی</div>'
     + '<div style="font-size:13px;color:#9aa3c2;margin-bottom:16px">'+escapeHtml(item.name)+' (موجودی فعلی: '+item.qty+' '+escapeHtml(unit)+')</div>'
     + batchSelectorHtml(item)
-    + '<label style="font-size:12px;color:#9aa3c2;display:block;margin-bottom:6px">چه مقدار کم شد؟</label>'
+    + '<label for="consume-amt" style="font-size:12px;color:#9aa3c2;display:block;margin-bottom:6px">چه مقدار کم شد؟</label>'
     + '<div style="display:flex;gap:8px;margin-bottom:14px">'
-    +   '<input class="inp" id="consume-amt" type="number" min="0" step="any" placeholder="مثلاً 1" style="flex:1">'
+    +   '<input class="inp" id="consume-amt" name="consume_amount" data-testid="consume-amount" aria-label="مقدار" type="number" inputmode="decimal" min="0" step="any" placeholder="مثلاً 1" autocomplete="off" style="flex:1">'
     +   batchUnitSelectorHtmlConsume(unit)
     + '</div>'
-    + '<label style="font-size:12px;color:#9aa3c2;display:block;margin-bottom:6px">تاریخِ مصرف <span style="color:#5a6080">(خالی = امروز)</span></label>'
-    + '<input class="inp" id="consume-date" placeholder="مثلاً ۱۴۰۵/۰۶/۱۵" oninput="previewConsumeDate()" autocomplete="off" style="text-align:center;direction:ltr;margin-bottom:3px">'
+    + '<label for="consume-date" style="font-size:12px;color:#9aa3c2;display:block;margin-bottom:6px">تاریخِ مصرف <span style="color:#5a6080">(خالی = امروز)</span></label>'
+    + '<input class="inp" id="consume-date" name="consume_date" data-testid="consume-date" aria-label="تاریخ" type="text" inputmode="numeric" placeholder="مثلاً ۱۴۰۵/۰۶/۱۵" oninput="previewConsumeDate()" autocomplete="off" style="text-align:center;direction:ltr;margin-bottom:3px">'
     + '<div id="consume-date-preview" style="font-size:11px;color:#5a6080;margin-bottom:14px">خالی = تاریخ امروز ثبت می‌شود</div>'
-    + '<label style="font-size:12px;color:#9aa3c2;display:block;margin-bottom:6px">برای چه چیزی مصرف شد؟</label>'
-    + '<input class="inp" id="consume-reason" placeholder="مثلاً پروژه چاپ، فروش، ضایعات..." oninput="onReasonInput()" autocomplete="off" style="margin-bottom:4px">'
+    + '<label for="consume-reason" style="font-size:12px;color:#9aa3c2;display:block;margin-bottom:6px">برای چه چیزی مصرف شد؟</label>'
+    + '<input class="inp" id="consume-reason" name="consume_reason" data-testid="consume-reason" aria-label="دلیل مصرف" type="text" placeholder="مثلاً پروژه چاپ، فروش، ضایعات..." oninput="onReasonInput()" autocomplete="off" style="margin-bottom:4px">'
     + '<div id="consume-reason-suggest"></div>'
     + '<div id="consume-project-wrap" style="margin-top:12px">'
-    +   '<label style="font-size:12px;color:#9aa3c2;display:block;margin-bottom:6px">نام پروژه (می‌توانید تایپ کنید یا از لیست انتخاب کنید)</label>'
-    +   '<input class="inp" id="consume-project" placeholder="نام پروژه را وارد کنید" oninput="onProjectInput()" autocomplete="off" style="margin-bottom:4px">'
+    +   '<label for="consume-project" style="font-size:12px;color:#9aa3c2;display:block;margin-bottom:6px">نام پروژه (می‌توانید تایپ کنید یا از لیست انتخاب کنید)</label>'
+    +   '<input class="inp" id="consume-project" name="consume_project" data-testid="consume-project" aria-label="نام پروژه" type="text" placeholder="نام پروژه را وارد کنید" oninput="onProjectInput()" autocomplete="off" style="margin-bottom:4px">'
     +   '<div id="consume-project-suggest"></div>'
     + '</div>'
     + '<div style="display:flex;gap:8px;margin-top:18px">'
-    +   '<button class="btn btn-danger" style="flex:1" onclick="confirmConsume(\''+id+'\')">ثبت مصرف</button>'
+    +   '<button class="btn btn-danger" data-testid="consume-submit" style="flex:1" onclick="confirmConsume(\''+id+'\')">ثبت مصرف</button>'
     +   '<button class="btn btn-ghost" onclick="closeConsume()">انصراف</button>'
     + '</div>'
     + '</div></div>';
@@ -14100,8 +14100,8 @@ function callSheetPayload(action, payloadStr, extraParams, callback, timeoutMs){
   .catch(function(){ callback({ error:true }); });
 }
 var prLastPayloadLen = 0;
-try{ if(window.console) console.log('%c iPrint3D FRONT V428 ','background:#1e3a6e;color:#fff;font-weight:bold'); }catch(e){}
-window.IPRINT_FRONT_VERSION = "V428";
+try{ if(window.console) console.log('%c iPrint3D FRONT V429 ','background:#1e3a6e;color:#fff;font-weight:bold'); }catch(e){}
+window.IPRINT_FRONT_VERSION = "V429";
 function prPayload(lean){
   var ord = {}; for(var k in prState.order){ if(prState.order.hasOwnProperty(k)) ord[k]=prState.order[k]; }
   if(prState.savedCode) ord.code = prState.savedCode;
