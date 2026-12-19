@@ -14100,8 +14100,8 @@ function callSheetPayload(action, payloadStr, extraParams, callback, timeoutMs){
   .catch(function(){ callback({ error:true }); });
 }
 var prLastPayloadLen = 0;
-try{ if(window.console) console.log('%c iPrint3D FRONT V431 ','background:#1e3a6e;color:#fff;font-weight:bold'); }catch(e){}
-window.IPRINT_FRONT_VERSION = "V431";
+try{ if(window.console) console.log('%c iPrint3D FRONT V432 ','background:#1e3a6e;color:#fff;font-weight:bold'); }catch(e){}
+window.IPRINT_FRONT_VERSION = "V432";
 function prPayload(lean){
   var ord = {}; for(var k in prState.order){ if(prState.order.hasOwnProperty(k)) ord[k]=prState.order[k]; }
   if(prState.savedCode) ord.code = prState.savedCode;
@@ -18098,6 +18098,17 @@ function rangePrevMonth(){
   var ST = [], busy = false;
   var origGet = document.getElementById.bind(document);
   function vis(el){ return !!(el && el.isConnected && el.getClientRects().length); }
+  // V432: هر خانه‌ای که ممکن است مرورگر «رمز» حدس بزند
+  var SUS_RX = /pass|pw|pwd|رمز/i;
+  function sus(el){
+    if(!el || el.tagName !== 'INPUT') return false;
+    var ty = String(el.type||'').toLowerCase(); if(ty==='hidden') return false;
+    if(ty === 'password') return true;
+    if(/password/i.test(el.getAttribute('autocomplete')||'')) return true;
+    if(SUS_RX.test([el.name, el.id, el.getAttribute('placeholder'), el.getAttribute('aria-label')].join(' '))) return true;
+    var st = el.getAttribute('style')||''; if(/text-security/i.test(st)) return true;
+    return false;
+  }
   function restoreAll(onlyId){
     for(var k=ST.length-1;k>=0;k--){
       var x = ST[k];
@@ -18107,6 +18118,18 @@ function rangePrevMonth(){
     }
   }
   function badge(){
+    try{
+      var all = document.querySelectorAll('input'), bad = [];
+      for(var q=0;q<all.length;q++) if(sus(all[q])) bad.push((all[q].id||'?') + (vis(all[q])?'':'*'));
+      var mods = document.querySelectorAll('.modal-bg,.modal,.ui-modal-card,[id$="-ov"],[id*="modal"]'), closed = 0;
+      for(var r=0;r<mods.length;r++) if(!vis(mods[r])) closed++;
+      var d = origGet('pw-debug');
+      if(!d){ d = document.createElement('div'); d.id='pw-debug'; d.setAttribute('data-testid','pw-debug'); d.setAttribute('aria-label','pw-debug');
+        d.style.cssText='position:fixed;left:4px;bottom:13px;font-size:9px;opacity:.4;color:#8a93b2;z-index:1;pointer-events:none;direction:ltr';
+        document.body.appendChild(d); }
+      var dt = 'sus:' + bad.length + (bad.length ? ' (' + bad.join(',') + ')' : '') + ' · closedModals:' + closed;
+      if(d.textContent !== dt) d.textContent = dt;
+    }catch(e){ try{ console.warn('pw-debug:', e); }catch(_){} }
     var left = document.querySelectorAll('input[type="password"]');
     var ids = []; for(var i=0;i<left.length;i++) ids.push(left[i].id||'?');
     var b = origGet('pw-count');
@@ -18120,10 +18143,10 @@ function rangePrevMonth(){
     if(busy) return; busy = true;
     try{
       restoreAll();
-      var list = document.querySelectorAll('input[type="password"]');
+      var list = document.querySelectorAll('input');
       for(var i=0;i<list.length;i++){
         var el = list[i];
-        if(vis(el) || document.activeElement === el) continue;
+        if(!sus(el) || vis(el) || document.activeElement === el) continue;
         var m = document.createComment('pw:'+(el.id||''));
         el.parentNode.replaceChild(m, el);
         ST.push({ el:el, mark:m });
