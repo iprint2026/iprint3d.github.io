@@ -14100,8 +14100,8 @@ function callSheetPayload(action, payloadStr, extraParams, callback, timeoutMs){
   .catch(function(){ callback({ error:true }); });
 }
 var prLastPayloadLen = 0;
-try{ if(window.console) console.log('%c iPrint3D FRONT V429 ','background:#1e3a6e;color:#fff;font-weight:bold'); }catch(e){}
-window.IPRINT_FRONT_VERSION = "V429";
+try{ if(window.console) console.log('%c iPrint3D FRONT V430 ','background:#1e3a6e;color:#fff;font-weight:bold'); }catch(e){}
+window.IPRINT_FRONT_VERSION = "V430";
 function prPayload(lean){
   var ord = {}; for(var k in prState.order){ if(prState.order.hasOwnProperty(k)) ord[k]=prState.order[k]; }
   if(prState.savedCode) ord.code = prState.savedCode;
@@ -18088,6 +18088,60 @@ function rangePrevMonth(){
   rgParseToInputs('rg-from', r.from); rgParseToInputs('rg-to', r.to);
   var st=document.getElementById('rg-status'); if(st){ st.style.color='#9aa3c2'; st.textContent='ماهِ قبل انتخاب شد ('+prToFa(r.from)+' تا '+prToFa(r.to)+') — دکمهٔ ساخت گزارش را بزن'; }
 }
+</script>
+<script>
+// V430 — خانه‌های رمزِ «پنهان» موقتاً از صفحه برداشته می‌شوند تا مرورگرِ دستیار فرم‌های انبار را با فرمِ رمز اشتباه نگیرد.
+// خودِ خانه (با مقدار و رویدادهایش) نگه داشته می‌شود و هر وقت صفحه‌اش دوباره دیده شود سرِ جایش برمی‌گردد.
+// getElementById همان خانه را برمی‌گرداند، پس کدِ ورود، خروج، ثبت‌نام و کاربران فرقی حس نمی‌کند.
+(function(){
+  var ST = {}, busy = false;
+  var origGet = document.getElementById.bind(document);
+  function vis(el){ return !!(el && el.isConnected && el.getClientRects().length); }
+  function restore(id){
+    var x = ST[id]; if(!x) return;
+    if(!x.mark.isConnected){ delete ST[id]; return; }
+    if(vis(x.mark.parentElement)){ x.mark.parentNode.replaceChild(x.el, x.mark); delete ST[id]; }
+  }
+  function restoreAll(){ Object.keys(ST).forEach(restore); }
+  function sweep(){
+    if(busy) return; busy = true;
+    try{
+      restoreAll();
+      var list = document.querySelectorAll('input[type="password"]');
+      for(var i=0;i<list.length;i++){
+        var el = list[i];
+        if(!el.id || vis(el) || ST[el.id] || document.activeElement === el) continue;
+        var m = document.createComment('pw:'+el.id);
+        el.parentNode.replaceChild(m, el);
+        ST[el.id] = { el:el, mark:m };
+      }
+      var f = document.querySelectorAll('input.inp[id]:not([name]):not([type="password"]):not([type="hidden"]), select.inp[id]:not([name]), textarea.inp[id]:not([name])');
+      for(var j=0;j<f.length;j++){
+        var e = f[j]; e.setAttribute('name', e.id.replace(/-/g,'_'));
+        if(!e.getAttribute('aria-label') && e.getAttribute('placeholder')) e.setAttribute('aria-label', e.getAttribute('placeholder'));
+        if(!e.getAttribute('data-testid')) e.setAttribute('data-testid', e.id);
+      }
+    }catch(err){}
+    busy = false;
+  }
+  document.getElementById = function(id){
+    if(ST[id] && !busy){ busy = true; try{ restore(id); }catch(e){} busy = false; }
+    var r = origGet(id);
+    if(!r && ST[id]) return ST[id].el;
+    return r;
+  };
+  var t = null;
+  function kick(){
+    if(!busy){ busy = true; try{ restoreAll(); }catch(e){} busy = false; }
+    if(t) return; t = setTimeout(function(){ t = null; sweep(); }, 60);
+  }
+  function start(){
+    sweep();
+    new MutationObserver(kick).observe(document.body, { attributes:true, attributeFilter:['class','style','hidden'], childList:true, subtree:true });
+  }
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+  window.__pwHideStash = ST;
+})();
 </script>
 </body>
 </html>
