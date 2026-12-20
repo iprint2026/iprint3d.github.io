@@ -14100,8 +14100,8 @@ function callSheetPayload(action, payloadStr, extraParams, callback, timeoutMs){
   .catch(function(){ callback({ error:true }); });
 }
 var prLastPayloadLen = 0;
-try{ if(window.console) console.log('%c iPrint3D FRONT V432 ','background:#1e3a6e;color:#fff;font-weight:bold'); }catch(e){}
-window.IPRINT_FRONT_VERSION = "V432";
+try{ if(window.console) console.log('%c iPrint3D FRONT V433 ','background:#1e3a6e;color:#fff;font-weight:bold'); }catch(e){}
+window.IPRINT_FRONT_VERSION = "V433";
 function prPayload(lean){
   var ord = {}; for(var k in prState.order){ if(prState.order.hasOwnProperty(k)) ord[k]=prState.order[k]; }
   if(prState.savedCode) ord.code = prState.savedCode;
@@ -15123,6 +15123,9 @@ function pricingExportXlsx(){
 var ivItems = [];
 var ivAssetsLoaded = false;
 function ivEnDigits(s){ return String(s).replace(/[۰-۹]/g, function(d){ return '۰۱۲۳۴۵۶۷۸۹'.indexOf(d); }).replace(/[^\d]/g,''); }
+// V433 — عددِ علامت‌دار: اگر اولش «-» (یا «−») باشد، منفی است (برای کسر از جمع)
+function ivSigned(s){ var t=String(s==null?'':s); var v=+ivEnDigits(t)||0; return /[-\u2212\u2013\u2010]/.test(t) ? -v : v; }
+function ivMoneyFa(n){ n=Math.round(+n||0); return n<0 ? '\u200e-'+prToFa(prSep(-n)) : prToFa(prSep(n)); }
 function ivNum2fa(n){
   n=Math.round(n); if(n===0) return 'صفر';
   var yek=['','یک','دو','سه','چهار','پنج','شش','هفت','هشت','نه'];
@@ -15142,9 +15145,9 @@ function ivNum2fa(n){
 function ivRowTotal(it){ return (it.total!=null && it.total!=='') ? (+it.total||0) : ((+it.qty||0)*(+it.unit||0)); }
 function ivRecalc(){
   var g = ivItems.reduce(function(s,it){ return s+ivRowTotal(it); },0);
-  document.getElementById('inv-grand').textContent = prToFa(prSep(g));
-  document.getElementById('inv-grand2').textContent = prToFa(prSep(g));
-  document.getElementById('inv-words').textContent = ivNum2fa(g)+' تومان';
+  document.getElementById('inv-grand').textContent = ivMoneyFa(g);
+  document.getElementById('inv-grand2').textContent = ivMoneyFa(g);
+  document.getElementById('inv-words').textContent = (g<0?'منفی ':'')+ivNum2fa(Math.abs(g))+' تومان';
 }
 function ivRender(){
   document.getElementById('inv-rows').innerHTML = ivItems.map(function(it,i){
@@ -15153,8 +15156,8 @@ function ivRender(){
       +'<td class="desc"><span class="ed" contenteditable="true" data-if="code">'+escapeHtml(it.code||'')+'</span></td>'
       +'<td class="desc"><span class="ed" contenteditable="true" data-if="desc">'+escapeHtml(it.desc||'')+'</span></td>'
       +'<td><span class="ed" contenteditable="true" data-if="qty">'+prToFa(it.qty)+'</span></td>'
-      +'<td><span class="ed" contenteditable="true" data-if="unit">'+prToFa(prSep(it.unit))+'</span></td>'
-      +'<td><span class="ed" contenteditable="true" data-if="total">'+prToFa(prSep(ivRowTotal(it)))+'</span></td></tr>';
+      +'<td><span class="ed" contenteditable="true" data-if="unit">'+ivMoneyFa(it.unit)+'</span></td>'
+      +'<td><span class="ed" contenteditable="true" data-if="total">'+ivMoneyFa(ivRowTotal(it))+'</span></td></tr>';
   }).join('');
   ivRecalc();
 }
@@ -15494,11 +15497,11 @@ document.addEventListener('input', function(e){
   if(tr && t.dataset && t.dataset.if){
     var it=ivItems[+tr.getAttribute('data-ii')], f=t.dataset.if;
     if(f==='qty'){ it.qty=+ivEnDigits(t.textContent)||0; it.total=null; }
-    else if(f==='unit'){ it.unit=+ivEnDigits(t.textContent)||0; it.total=null; }
-    else if(f==='total'){ it.total=+ivEnDigits(t.textContent)||0; }
+    else if(f==='unit'){ it.unit=ivSigned(t.textContent); it.total=null; }
+    else if(f==='total'){ it.total=ivSigned(t.textContent); }
     else if(f==='desc'){ it.desc = t.innerText.replace(/\u00a0/g,' '); }
     else it[f]=t.textContent;
-    if(f==='qty'||f==='unit'){ var ts=tr.children[5].querySelector('.ed'); if(ts) ts.textContent=prToFa(prSep(ivRowTotal(it))); }
+    if(f==='qty'||f==='unit'){ var ts=tr.children[5].querySelector('.ed'); if(ts) ts.textContent=ivMoneyFa(ivRowTotal(it)); }
     ivRecalc();
   }
 });
@@ -15511,7 +15514,7 @@ document.addEventListener('blur', function(e){
   var f=t.dataset.if; if(f!=='qty' && f!=='unit' && f!=='total') return;
   var it=ivItems[+tr.getAttribute('data-ii')]; if(!it) return;
   var v = (f==='qty') ? (+it.qty||0) : (f==='unit' ? (+it.unit||0) : ivRowTotal(it));
-  t.textContent = prToFa(prSep(Math.round(v)));
+  t.textContent = (f==='qty') ? prToFa(prSep(Math.round(v))) : ivMoneyFa(v);
 }, true);
 
 // ── چسباندنِ متن بدونِ قالب‌بندی (فونت/رنگِ پیام‌رسان فاکتور را خراب نکند) ──
@@ -15533,13 +15536,13 @@ document.addEventListener('paste', function(e){
   if(tr && ce.dataset && ce.dataset.if){
     var ff=ce.dataset.if;
     if(ff==='qty'||ff==='unit'||ff==='total'){
-      var num = +ivEnDigits(ce.textContent)||0;
+      var num = (ff==='qty') ? (+ivEnDigits(ce.textContent)||0) : ivSigned(ce.textContent);
       var itm = ivItems[+tr.getAttribute('data-ii')];
       if(itm){
         if(ff==='qty'){ itm.qty=num; itm.total=null; }
         else if(ff==='unit'){ itm.unit=num; itm.total=null; }
         else { itm.total=num; }
-        ce.textContent = prToFa(prSep(Math.round(num)));
+        ce.textContent = (ff==='qty') ? prToFa(prSep(Math.round(num))) : ivMoneyFa(num);
         ivRecalc();
       }
     }
@@ -15839,8 +15842,8 @@ function ivExportWord(){
   var stampCell=stampSrc?('<img src="'+stampSrc+'" style="width:3.2cm"/>'):'';
   var itemRows=ivItems.map(function(it,i){
     return '<tr><td class="c">'+prToFa(i+1)+'</td><td>'+escapeHtml(it.code||'')+'</td><td style="white-space:pre-wrap;overflow-wrap:break-word;word-break:break-word;text-align:right;vertical-align:middle">'+escapeHtml(it.desc||'')+'</td>'
-      +'<td class="c">'+prToFa(it.qty)+'</td><td class="c">'+prToFa(prSep(it.unit))+'</td>'
-      +'<td class="c">'+prToFa(prSep(ivRowTotal(it)))+'</td></tr>';
+      +'<td class="c">'+prToFa(it.qty)+'</td><td class="c">'+ivMoneyFa(it.unit)+'</td>'
+      +'<td class="c">'+ivMoneyFa(ivRowTotal(it))+'</td></tr>';
   }).join('');
   var noteHtml=ivNotes.map(function(t){ return '<p style="margin:5px 0;line-height:1.9">&#10033; '+escapeHtml(t)+'</p>'; }).join('');
   var head='<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8">'
@@ -15878,8 +15881,8 @@ function ivExportWord(){
     +'<tr><td class="sec" colspan="6">مشخصات کالا یا خدمات مورد معامله</td></tr>'
     +'<tr><th class="ih">ردیف</th><th class="ih">کد کالا/خدمات</th><th class="ih">توضیحات</th><th class="ih">تعداد</th><th class="ih">قیمت واحد (تومان)</th><th class="ih">قیمت کل (تومان)</th></tr>'
     +itemRows
-    +'<tr class="sum"><td colspan="5" style="text-align:left">جمع کل:</td><td class="c">'+prToFa(prSep(g))+'</td></tr>'
-    +'<tr class="pay"><td colspan="5" style="text-align:left">مبلغ قابل پرداخت: '+ivNum2fa(g)+' تومان</td><td class="c">'+prToFa(prSep(g))+'</td></tr>'
+    +'<tr class="sum"><td colspan="5" style="text-align:left">جمع کل:</td><td class="c">'+ivMoneyFa(g)+'</td></tr>'
+    +'<tr class="pay"><td colspan="5" style="text-align:left">مبلغ قابل پرداخت: '+(g<0?'منفی ':'')+ivNum2fa(Math.abs(g))+' تومان</td><td class="c">'+ivMoneyFa(g)+'</td></tr>'
     +'</table>'
     +'<div style="margin-top:10px;font-size:10.5pt">'+noteHtml+'</div>'
     +'<table class="signtab"><tr>'
